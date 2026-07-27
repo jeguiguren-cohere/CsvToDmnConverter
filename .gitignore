@@ -1,3 +1,7 @@
-.idea/ 
-target/ 
-CsvToDmnConverter.iml 
+.idea/
+target/
+CsvToDmnConverter.iml
+
+# Generated conversion output at repo root (may contain private data). Test fixtures
+# under src/test/resources/ are unaffected.
+/*.csv

@@ -131,11 +131,7 @@ public class DmnCreator {
             final String inRowText = inRow.get(i);
             final String curDataType = inDataTypes.get(i);
             if (curDataType.equals(DmnDataTypes.STRING.value())) {
-                if (!StringUtils.isBlank(inRowText)) {
-                    inputText.setTextContent(format("\"%s\"", inRowText));
-                } else {
-                    inputText.setTextContent("");
-                }
+                inputText.setTextContent(toFeelStringEntry(inRowText));
             } else {
                 inputText.setTextContent(inRowText);
             }
@@ -151,11 +147,7 @@ public class DmnCreator {
         for (int i = 0; i < outRow.size(); i++) {
             Text outputText = modelInstance.newInstance(Text.class);
             if (outDataTypes.get(i).equals(DmnDataTypes.STRING.value())) {
-                if (!outRow.get(i).equals("")) {
-                    outputText.setTextContent("\"" + outRow.get(i) + "\"");
-                } else {
-                    outputText.setTextContent("");
-                }
+                outputText.setTextContent(toFeelStringEntry(outRow.get(i)));
             } else {
                 outputText.setTextContent(outRow.get(i));
             }
@@ -167,6 +159,28 @@ public class DmnCreator {
             rule.addChildElement(outputEntry);
         }
 
+        addDescriptionAndRule(rule, annotation);
+    }
+
+    /**
+     * Builds the FEEL text for a string-typed cell. A blank cell stays empty (matches any value).
+     * A plain value (e.g. {@code SomeString}) is wrapped as a FEEL string literal
+     * {@code "SomeString"}. A value that already carries its own quotes is a FEEL expression
+     * -- a disjunction such as {@code "A","B","C"} or a function call such as
+     * {@code list contains(items, "x")} -- and is passed through verbatim. This inverts
+     * {@code DmnToCsvConverter.unwrapSimpleStringLiteral} so the DMN&harr;CSV round-trip is lossless.
+     */
+    private String toFeelStringEntry(final String cell) {
+        if (StringUtils.isBlank(cell)) {
+            return "";
+        }
+        if (cell.contains("\"")) {
+            return cell;
+        }
+        return format("\"%s\"", cell);
+    }
+
+    private void addDescriptionAndRule(final Rule rule, final String annotation) {
         final Description description = modelInstance.newInstance(Description.class);
         description.setTextContent(annotation);
         rule.setDescription(description);
