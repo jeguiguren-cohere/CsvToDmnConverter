@@ -1,0 +1,7 @@
+mnId,Title,UNIQUE
+RuleId,Input,Output
+RuleId,RiskLevel,Assignee
+string,string,string
+Rule_4,low,john,
+Rule_7,medium,mary,
+Rule_10,high,susie,

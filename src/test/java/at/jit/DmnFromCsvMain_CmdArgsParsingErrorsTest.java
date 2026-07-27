@@ -20,14 +20,15 @@ import static org.mockito.Mockito.verify;
 
 @RunWith(Parameterized.class)
 public class DmnFromCsvMain_CmdArgsParsingErrorsTest {
-    static final String USAGE_MESSAGE = "usage: java -jar csv2dmn-converter.jar [-c] [-d] [-cv] -i inputFile -o\n" +
-            "            outputFile\n" +
+    static final String USAGE_MESSAGE = "usage: java -jar csv2dmn-converter.jar [-c] [-d] [-cv] [-ri] -i inputFile\n" +
+            "            -o outputFile\n" +
             "Either -c or -d must be provided.\n" +
             " -c,--csv-to-dmn                   Convert CSV to DMN\n" +
             " -cv,--include-camunda-variables   Include Camunda variables\n" +
             " -d,--dmn-to-csv                   Convert DMN to CSV\n" +
             " -i,--input-file <arg>             Input file (CSV or DMN)\n" +
-            " -o,--output-file <arg>            Output file (CSV or DMN)";
+            " -o,--output-file <arg>            Output file (CSV or DMN)\n" +
+            " -ri,--include-rule-id             Include DMN rule id";
 
     private final String[] args;
     private final String expectedErrorMessage;
@@ -75,8 +76,8 @@ public class DmnFromCsvMain_CmdArgsParsingErrorsTest {
         final String expectedOutput = composeExpectedErrorOutput(expectedErrorMessage);
         assertEquals(expectedOutput, actualOutput);
         verify(sysErr).flush();
-        verify(app, never()).convertCsvToDmn(anyString(), any(), anyBoolean());
-        verify(app, never()).convertDmnToCsv(anyString(), anyString(), anyBoolean());
+        verify(app, never()).convertCsvToDmn(anyString(), any(), anyBoolean(), anyBoolean());
+        verify(app, never()).convertDmnToCsv(anyString(), anyString(), anyBoolean(), anyBoolean());
 
     }
 

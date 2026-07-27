@@ -29,10 +29,15 @@ public class DmnCreator {
     private DecisionTable decisionTable;
     private SequenceGenerator sequenceGenerator;
     private boolean includeCamundaVariables;
+    private boolean includeRuleId;
 
     public DmnCreator(){}
     public DmnCreator(boolean includeCamundaVariables){
         this.includeCamundaVariables = includeCamundaVariables;
+    }
+    public DmnCreator(boolean includeCamundaVariables, boolean includeRuleId){
+        this.includeCamundaVariables = includeCamundaVariables;
+        this.includeRuleId = includeRuleId;
     }
 
     public DmnModelInstance createDmnFromCsvPojo(CsvPojo csvPojo) {
@@ -46,6 +51,7 @@ public class DmnCreator {
         final List<List<String>> inData = csvPojo.getInData();
         final List<List<String>> outData = csvPojo.getOutData();
         final List<String> annotations = csvPojo.getRowAnnotation();
+        final List<String> ruleIds = csvPojo.getRuleIds();
 
         final int entries = inData.size();
 
@@ -55,7 +61,11 @@ public class DmnCreator {
                 if (annotations!=null && annotations.size()>i) {
                     annotation = annotations.get(i);
                 }
-                createRules(inData.get(i), outData.get(i), annotation, csvPojo.getInColDataType(), csvPojo.getOutColDataType());
+                String ruleId = null;
+                if (ruleIds!=null && ruleIds.size()>i) {
+                    ruleId = ruleIds.get(i);
+                }
+                createRules(inData.get(i), outData.get(i), annotation, csvPojo.getInColDataType(), csvPojo.getOutColDataType(), ruleId);
             }
         }
 
@@ -121,9 +131,14 @@ public class DmnCreator {
                             final List<String> outRow,
                             final String annotation,
                             final List<String> inDataTypes,
-                            final List<String> outDataTypes) {
+                            final List<String> outDataTypes,
+                            final String ruleId) {
         final Rule rule = modelInstance.newInstance(Rule.class);
-        rule.setId(composeId(Converter.RULE_ID));
+        if (includeRuleId && StringUtils.isNotBlank(ruleId)) {
+            rule.setId(ruleId);
+        } else {
+            rule.setId(composeId(Converter.RULE_ID));
+        }
 
         //section for creating the input of the rule
         for (int i = 0; i < inRow.size(); i++) {
