@@ -130,11 +130,24 @@ public class DmnToCsvConverter {
     public void setRuleElement(final List<String> singleRule, final DmnElement entry) {
         final Text text = (Text) new ArrayList(entry.getChildElementsByType(Text.class)).get(0);
         final String textContent = text.getTextContent();
-        if (textContent.startsWith("\"") && textContent.endsWith("\"")) {
-            singleRule.add(textContent.substring(1, textContent.length() - 1));
-        } else {
-            singleRule.add(text.getTextContent());
+        singleRule.add(unwrapSimpleStringLiteral(textContent));
+    }
+
+    /**
+     * Strips the surrounding quotes only when the value is a single, simple FEEL string
+     * literal (e.g. {@code "SomeString"} -> {@code SomeString}). FEEL expressions that merely
+     * start and end with a quote but contain more structure -- disjunction lists such as
+     * {@code "A","B","C"} or function calls such as {@code list contains(items, "x")} -- are
+     * kept verbatim so they survive the round-trip and are correctly quoted by the CSV writer.
+     */
+    private String unwrapSimpleStringLiteral(final String textContent) {
+        if (textContent.length() >= 2
+                && textContent.startsWith("\"")
+                && textContent.endsWith("\"")
+                && textContent.indexOf('"', 1) == textContent.length() - 1) {
+            return textContent.substring(1, textContent.length() - 1);
         }
+        return textContent;
     }
 
     public void writeToFile(String csv, List<List<String>> csvData) {
@@ -142,10 +155,13 @@ public class DmnToCsvConverter {
                 Writer writer = Files.newBufferedWriter(Paths.get(csv));
                 CSVWriter csvWriter = new CSVWriter(writer,
                         CSVWriter.DEFAULT_SEPARATOR,
-                        CSVWriter.NO_QUOTE_CHARACTER,
-                        CSVWriter.DEFAULT_ESCAPE_CHARACTER,
+                        CSVWriter.DEFAULT_QUOTE_CHARACTER,
+                        CSVWriter.DEFAULT_QUOTE_CHARACTER,
                         CSVWriter.DEFAULT_LINE_END);
         ) {
+            // applyQuotesToAll=false: only fields containing separators, quotes or newlines
+            // (e.g. FEEL disjunctions and list contains(...) calls) get quoted. Using the quote
+            // char as the escape char yields RFC 4180 doubled quotes ("") that Excel understands.
             csvData.forEach(line -> csvWriter.writeNext(line.stream().toArray(String[]::new), false));
         } catch (Exception e) {
             e.printStackTrace();
