@@ -21,6 +21,7 @@ public class CsvPojo {
     private List<List<String>> outData;
 
     private List<String> rowAnnotation;
+    private List<String> ruleIds;
 
     public String getDmnId() {
         return dmnId;
@@ -125,6 +126,14 @@ public class CsvPojo {
 
     public void setRowAnnotation(List<String> rowAnnotation) {
         this.rowAnnotation = rowAnnotation;
+    }
+
+    public List<String> getRuleIds() {
+        return ruleIds;
+    }
+
+    public void setRuleIds(List<String> ruleIds) {
+        this.ruleIds = ruleIds;
     }
 
     public List<String> getInColVariable() {

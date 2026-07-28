@@ -3,6 +3,7 @@ package at.jit.constants;
 public class Converter {
     public static final String OUTPUT = "Output";
     public static final String INPUT = "Input";
+    public static final String RULE_ID_COLUMN = "RuleId";
 
     //DMN IDs
     public static final String INPUT_ID = "Input_";

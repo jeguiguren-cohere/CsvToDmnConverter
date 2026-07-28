@@ -27,11 +27,12 @@ public class DmnToCsvConverter {
     private final List<List<String>> csvFormatArray;
 
     boolean includeCamundaVariables = false;
+    boolean includeRuleId = false;
     public DmnToCsvConverter() {
         this.csvFormatArray = new ArrayList<>();
     }
 
-    public void convertDmnToCsv(final String dmnFile, final String csv, boolean includeCamundaVariables) {
+    public void convertDmnToCsv(final String dmnFile, final String csv, boolean includeCamundaVariables, boolean includeRuleId) {
         final DmnModelInstance readFile = Dmn.readModelFromFile(new File(dmnFile));
         final Definitions def = readFile.getDefinitions();
         final DecisionImpl decImpl = (DecisionImpl) new ArrayList(def.getDrgElements()).get(0);
@@ -39,6 +40,7 @@ public class DmnToCsvConverter {
 
         final List<Rule> ruleList = new ArrayList<>(decisionTable.getRules());
         this.includeCamundaVariables = includeCamundaVariables;
+        this.includeRuleId = includeRuleId;
         setHeaders(decImpl, decisionTable);
         setContent(ruleList);
 
@@ -60,6 +62,7 @@ public class DmnToCsvConverter {
         csvFormatArray.add(idNameHit);
 
         final List<String> inOutLabels = new ArrayList<>();
+        if (includeRuleId) inOutLabels.add(Converter.RULE_ID_COLUMN);
 
         final Rule firstRuleList = ruleList.get(0);
         for (int i = 0; i < firstRuleList.getInputEntries().size(); i++) {
@@ -74,6 +77,10 @@ public class DmnToCsvConverter {
 
         final List<String> labels = new ArrayList<>();
         final List<String> inputOutputVariables = new ArrayList<>();
+        if (includeRuleId) {
+            labels.add(Converter.RULE_ID_COLUMN);
+            inputOutputVariables.add(Converter.RULE_ID_COLUMN);
+        }
 
         for (final Input input : inputLabels) {
             labels.add(input.getLabel());
@@ -92,6 +99,7 @@ public class DmnToCsvConverter {
         final List<Output> outputColProperties = (List<Output>) decisionTable.getChildElementsByType(Output.class);
 
         final List<String> datatypes = new ArrayList<>();
+        if (includeRuleId) datatypes.add("string");
 
         for (final Input input : inputColProperties) {
             datatypes.add(((List<InputExpression>) input.getChildElementsByType(InputExpression.class)).get(0).getTypeRef());
@@ -110,6 +118,10 @@ public class DmnToCsvConverter {
             final List<OutputEntry> outputEntryList = new ArrayList(rule.getOutputEntries());
 
             final List<String> singleRule = new ArrayList<>();
+
+            if (includeRuleId) {
+                singleRule.add(rule.getId());
+            }
 
             for (final InputEntry inputEntry : inputEntryList) {
                 setRuleElement(singleRule, inputEntry);

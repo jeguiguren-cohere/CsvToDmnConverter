@@ -14,11 +14,22 @@ public class CsvReader {
     private int inEnd = 0;
     private int outEnd = 0;
     private boolean includeCamundaVariables;
+    private boolean includeRuleId;
 
     public CsvReader(){};
     public CsvReader(boolean includeCamundaVariables){
         this.includeCamundaVariables = includeCamundaVariables;
     };
+    public CsvReader(boolean includeCamundaVariables, boolean includeRuleId){
+        this.includeCamundaVariables = includeCamundaVariables;
+        this.includeRuleId = includeRuleId;
+    };
+
+    // Index of the first input/output column. When the rule-id column is present
+    // it occupies index 0, so real columns start at 1.
+    private int firstColumnIndex() {
+        return includeRuleId ? 1 : 0;
+    }
 
     public CsvPojo readCsv(String path) {
         CsvPojo csvPojo = new CsvPojo();
@@ -51,7 +62,7 @@ public class CsvReader {
 
     private void setColumnName(CsvPojo csvPojo, String[] columnName) {
         List<String> inColName = new ArrayList<>();
-        for (int i = 0; i <= inEnd; i++) {
+        for (int i = firstColumnIndex(); i <= inEnd; i++) {
             inColName.add(columnName[i]);
         }
         csvPojo.setInColName(inColName);
@@ -65,7 +76,7 @@ public class CsvReader {
 
     private void setColumnVariables(CsvPojo csvPojo, String[] columnName) {
         List<String> inColVariable = new ArrayList<>();
-        for (int i = 0; i <= inEnd; i++) {
+        for (int i = firstColumnIndex(); i <= inEnd; i++) {
             inColVariable.add(columnName[i]);
         }
         csvPojo.setInColVariable(inColVariable);
@@ -81,7 +92,7 @@ public class CsvReader {
         List<String> inDataType = new ArrayList<>();
         List<String> outDataType = new ArrayList<>();
 
-        for (int i = 0; i <= outEnd; i++) {
+        for (int i = firstColumnIndex(); i <= outEnd; i++) {
             if (DmnDataTypes.dataTypeExists(line[i])) {
                 if (i <= inEnd) {
                     inDataType.add(line[i].toLowerCase());
@@ -100,7 +111,7 @@ public class CsvReader {
 
     private void setInOutEnd(String[] line) {
         String prevInOut = null;
-        for (int i = 0; i < line.length; i++) {
+        for (int i = firstColumnIndex(); i < line.length; i++) {
             if (line[i].toLowerCase().equals(Converter.OUTPUT.toLowerCase()) && prevInOut.toLowerCase().equals(Converter.INPUT.toLowerCase())) {
                 inEnd = i - 1;
             }
@@ -118,12 +129,22 @@ public class CsvReader {
         List<List<String>> inData = new ArrayList<>();
         List<List<String>> outData = new ArrayList<>();
         List<String> annotation = new ArrayList<>();
+        List<String> ruleIds = new ArrayList<>();
 
         for (String[] row : values) {
             List<String> rowIn = new ArrayList<>();
             List<String> rowOut = new ArrayList<>();
 
+            // When the rule-id column is present it occupies index 0; capture it per row
+            // so DmnCreator can restore the original rule ids on the CSV -> DMN round-trip.
+            if (includeRuleId && row.length > 0) {
+                ruleIds.add(row[0]);
+            }
+
             for (int i = 0; i < row.length; i++) {
+                if (i < firstColumnIndex()) {
+                    continue;
+                }
                 if (i <= inEnd) {
                     rowIn.add(row[i]);
                 } else {
@@ -143,5 +164,6 @@ public class CsvReader {
         csvPojo.setInData(inData);
         csvPojo.setOutData(outData);
         csvPojo.setRowAnnotation(annotation);
+        csvPojo.setRuleIds(ruleIds);
     }
 }

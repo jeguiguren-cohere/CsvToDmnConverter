@@ -27,6 +27,7 @@ public class DmnFromCsvMain {
     static final String CLI_OPTION_INPUT_FILE = "i";
     static final String CLI_OPTION_OUTPUT_FILE = "o";
     static final String CLI_OPTION_CAMUNDA_VARIABLES = "cv";
+    static final String CLI_OPTION_RULE_ID = "ri";
     private final PrintStream sysErr;
 
     public DmnFromCsvMain() {
@@ -56,6 +57,7 @@ public class DmnFromCsvMain {
 
         final String mode = extractMode(commandLine);
         final boolean includeCamundaVariables = commandLine.hasOption(CLI_OPTION_CAMUNDA_VARIABLES);
+        final boolean includeRuleId = commandLine.hasOption(CLI_OPTION_RULE_ID);
         final String inputFileName = commandLine.getOptionValue(CLI_OPTION_INPUT_FILE);
         final String outputFileName = commandLine.getOptionValue(CLI_OPTION_OUTPUT_FILE);
 
@@ -64,9 +66,9 @@ public class DmnFromCsvMain {
         }
 
         if (Modes.CSV_TO_DMN.equals(mode)) {
-            convertCsvToDmn(inputFileName, outputFileName, includeCamundaVariables);
+            convertCsvToDmn(inputFileName, outputFileName, includeCamundaVariables, includeRuleId);
         } else if (Modes.DMN_TO_CSV.equals(mode)) {
-            convertDmnToCsv(inputFileName, outputFileName, includeCamundaVariables);
+            convertDmnToCsv(inputFileName, outputFileName, includeCamundaVariables, includeRuleId);
         } else {
             sysErr.println("Unexpected error");
             return;
@@ -108,11 +110,18 @@ public class DmnFromCsvMain {
                 .desc("Include Camunda variables")
                 .build();
 
+        final Option includeRuleId = Option.builder(CLI_OPTION_RULE_ID)
+                .required(false)
+                .longOpt("include-rule-id")
+                .desc("Include DMN rule id")
+                .build();
+
         options.addOption(csvToDmn);
         options.addOption(dmnToCsv);
         options.addOption(inputFileOpt);
         options.addOption(outputFileOpt);
         options.addOption(includeCamundaVariables);
+        options.addOption(includeRuleId);
         return options;
     }
 
@@ -147,16 +156,16 @@ public class DmnFromCsvMain {
         return false;
     }
 
-     void convertDmnToCsv(String inputFile, String outputFile, boolean includeCamundaVariables) {
+     void convertDmnToCsv(String inputFile, String outputFile, boolean includeCamundaVariables, boolean includeRuleId) {
         DmnToCsvConverter dmnToCsvConverter = new DmnToCsvConverter();
-        dmnToCsvConverter.convertDmnToCsv(inputFile, outputFile, includeCamundaVariables);
+        dmnToCsvConverter.convertDmnToCsv(inputFile, outputFile, includeCamundaVariables, includeRuleId);
     }
 
-    void convertCsvToDmn(String inputFile, String outputFile, boolean includeCamundaVariables) {
-        final CsvReader csvReader = new CsvReader(includeCamundaVariables);
+    void convertCsvToDmn(String inputFile, String outputFile, boolean includeCamundaVariables, boolean includeRuleId) {
+        final CsvReader csvReader = new CsvReader(includeCamundaVariables, includeRuleId);
         final CsvPojo csvPojo = csvReader.readCsv(inputFile);
 
-        final DmnCreator dmnCreator = new DmnCreator(includeCamundaVariables);
+        final DmnCreator dmnCreator = new DmnCreator(includeCamundaVariables, includeRuleId);
         final DmnModelInstance dmnModelInstance = dmnCreator.createDmnFromCsvPojo(csvPojo);
 
         final DmnFileExporter dmnFileExporter = new DmnFileExporter();
@@ -166,7 +175,7 @@ public class DmnFromCsvMain {
     void printUsageText(final Options options) {
         final HelpFormatter formatter = new HelpFormatter();
         final PrintWriter printWriter = new PrintWriter(sysErr);
-        formatter.printHelp(printWriter, HelpFormatter.DEFAULT_WIDTH, "java -jar csv2dmn-converter.jar [-c] [-d] [-cv] -i inputFile -o outputFile", "Either -c or -d must be provided.", options, HelpFormatter.DEFAULT_LEFT_PAD, HelpFormatter.DEFAULT_DESC_PAD, "");
+        formatter.printHelp(printWriter, HelpFormatter.DEFAULT_WIDTH, "java -jar csv2dmn-converter.jar [-c] [-d] [-cv] [-ri] -i inputFile -o outputFile", "Either -c or -d must be provided.", options, HelpFormatter.DEFAULT_LEFT_PAD, HelpFormatter.DEFAULT_DESC_PAD, "");
         printWriter.flush();
     }
 

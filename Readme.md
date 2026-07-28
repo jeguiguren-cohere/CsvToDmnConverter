@@ -6,16 +6,20 @@ The purpose of this program is to convert a CSV file to a DMN table and vice ver
 The program is reading the CSV, which has to be in a particular layout, into an object, this is then creating a `DmnModelInstance` (class provided by Camunda), this instance is then exported to a DMN file.
 On your .jar file (located in the target folder), which you got from compiling the project with maven, run following command:
 
-`java -jar csv2dmn-converter.jar [-c] [-d] -i inputFile -o outputFile`
+`java -jar csv2dmn-converter.jar [-c] [-d] [-cv] [-ri] -i inputFile -o outputFile`
 
 Either -c or -d must be provided.\
 `-c,--csv-to-dmn                   Convert CSV to DMN`\
 `-cv,--include-camunda-variables   Include Camunda variables`\
 `-d,--dmn-to-csv                   Convert DMN to CSV`\
 `-i,--input-file <arg>             Input file (CSV or DMN)`\
-`-o,--output-file <arg>            Output file (CSV or DMN)`
+`-o,--output-file <arg>            Output file (CSV or DMN)`\
+`-ri,--include-rule-id             Include DMN rule id`
 
 ## Changes
+**Unreleased**
+- adds the DMN rule id as the first column when exporting a DMN to CSV, enabled with the `[-ri]` option. When converting a CSV back to DMN, `[-ri]` tells the reader to skip that leading rule id column so `[-ri]` exports round-trip. Without `[-ri]` the output is unchanged.
+
 **version 1.1.1**
 - provided null check for description and annotations
 - builds fat-jar
